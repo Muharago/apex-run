@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>에이펙스 런</title>
+<meta name="claude:search" content="3D 포뮬러 레이싱 시뮬레이션 게임. 오리지널 여섯 팀 중 하나를 골라 시가지와 숲 서킷에서 AI 차량 열한 대와 겨루거나 랩타임에 도전한다. 낮·노을·야간, 비, 타이어 마모와 피트스톱이 있고 키보드·터치·게임패드로 조작하고, 최고 랩과 경기 결과가 기록실에 저장된다. A 3D open-wheel racing sim.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17303f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="에이펙스 런">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ff5a4e' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M3 13 9 3h4L7 13z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800;900&family=Saira+Condensed:ital,wght@0,700;0,800;1,900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-phase="load">
+<canvas id="c" aria-label="3D 레이싱 화면"></canvas>
+<div id="load"><h2>에이펙스 런</h2><p>서킷을 만드는 중이에요</p></div>
+
+<section id="menu" aria-label="경기 설정">
+  <header><h1>에이펙스 런</h1><p id="tname"></p></header>
+  <div id="tabs"><button type="button" data-tab="a" aria-pressed="true">차와 서킷</button><button type="button" data-tab="b" aria-pressed="false">경기 조건</button><button type="button" data-tab="c" aria-pressed="false">조작과 화면</button></div>
+  <div id="opts" data-tab="a">
+    <div class="row a"><span>팀</span><div id="teams"></div></div>
+    <div class="row a"><span>경기</span><div class="opt" data-k="mode"></div></div>
+    <div class="row a"><span>서킷</span><div class="opt" data-k="track"></div><p id="tdesc"></p></div>
+    <div class="row b"><span>시간대</span><div class="opt" data-k="time"></div></div>
+    <div class="row b"><span>날씨</span><div class="opt" data-k="weather"></div></div>
+    <div class="row b"><span>출발 타이어</span><div class="opt" data-k="tyre"></div></div>
+    <div class="row b raceonly"><span>거리</span><div class="opt" data-k="laps"></div></div>
+    <div class="row b raceonly"><span>상대 실력</span><div class="opt" data-k="diff"></div></div>
+    <div class="row c touchonly"><span>조향 방식</span><div class="opt" data-k="steer"></div></div>
+    <div class="row c touchonly"><span>조향 감도</span><div class="opt" data-k="sens"></div></div>
+    <div class="row c touchonly"><span>페달 도움</span><div class="opt" data-k="aid"></div></div>
+    <div class="row c"><span>미끄럼·잠김 방지</span><div class="opt" data-k="assist"></div></div>
+    <div class="row c"><span>변속</span><div class="opt" data-k="gear"></div></div>
+    <div class="row c"><span>레이스 음악 (누르면 들려요)</span><div class="opt" data-k="song"></div></div>
+    <div class="row c"><span>배경음</span><div class="opt" data-k="bgm"></div></div>
+    <div class="row c"><span>효과음</span><div class="opt" data-k="sfx"></div></div>
+    <div class="row c"><span>그래픽</span><div class="opt" data-k="quality"></div></div>
+  </div>
+  <footer><p id="best"></p><button type="button" class="sub" id="bookb">기록실</button><button type="button" class="sub fs">전체 화면</button><button class="big" id="go" type="button">출발하기</button></footer>
+</section>
+<div id="keys"><span><b>↑ ↓</b>가속·브레이크</span><span><b>← →</b>조향</span><span><b>Shift</b>ERS</span><span><b>P</b>피트</span><span><b>C</b>시점</span><span><b>R</b>트랙 복귀</span><span><b>Q E</b>수동 변속</span><span><b>M</b>전체 소리</span><span><b>B</b>배경음</span><span><b>Esc</b>일시정지</span></div>
+
+<div id="hud">
+  <div id="tl"><div id="rank"><span id="pos"></span><span id="posn"></span><span id="lap"></span></div><ol id="tower" class="pl"></ol></div>
+  <div id="tr"><div id="times" class="pl"><div>현재<span id="cur"></span></div><div>최고<span id="bst"></span></div><b id="delta"></b></div><canvas id="map" width="300" height="300" aria-label="서킷 지도"></canvas></div>
+  <div id="msg" role="status"></div>
+  <div id="pitbox" class="pl" hidden><p id="pittxt"></p><div id="pits"></div></div>
+  <div id="dash" class="pl">
+    <div id="ty"><div id="t0"></div><div id="t1"></div><div id="t2"></div><div id="t3"></div><span id="tk"></span><span id="dmg" hidden>앞날개 손상</span></div>
+    <div class="ped"><i id="brb"></i></div>
+    <div id="mid"><div id="rpm"></div><span id="gear"></span><span id="spdw"><span id="spd"></span>km/h</span><div id="ersbar"><i id="ersf"></i><span>ERS</span></div></div>
+    <div class="ped"><i id="thr"></i></div>
+    <div id="road"><span id="wea"></span><div><i id="wet"></i></div><button type="button" id="pitb" data-act="pit">피트 요청</button></div>
+  </div>
+  <div id="touch"><div id="steer"><i></i></div><button type="button" id="stl" aria-label="왼쪽">◀</button><button type="button" id="str" aria-label="오른쪽">▶</button><button type="button" id="brk">브레이크</button><button type="button" id="gas">가속</button><button type="button" id="ersb">ERS</button><div id="tools"><button type="button" data-act="pause">정지</button><button type="button" data-act="cam">시점</button><button type="button" data-act="pit" class="raceonly">피트</button><button type="button" data-act="reset">복귀</button><button type="button" data-act="up" class="man">단 올림</button><button type="button" data-act="down" class="man">단 내림</button></div><div id="turn">가로로 돌리면 더 넓게 보여요</div></div>
+</div>
+
+<section id="pause" aria-label="일시정지"><div class="sheet"><header><h2>일시정지</h2></header><div class="vol"><div class="wide"><span>레이스 음악</span><div class="opt" data-k="song"></div></div><div><span>배경음</span><div class="opt" data-k="bgm"></div></div><div><span>효과음</span><div class="opt" data-k="sfx"></div></div></div><div class="btns"><button type="button" id="resume">계속하기</button><button type="button" id="restart">처음부터</button><button type="button" id="bookp">기록실</button><button type="button" class="fs">전체 화면</button><button type="button" id="quit">메뉴로</button></div></div></section>
+<section id="done" aria-label="결과"><div class="sheet"><header><h2 id="rt"></h2><p id="rs"></p></header><form id="rnote" class="nrow" hidden><input id="rmsg" class="msg" maxlength="40" autocomplete="off" placeholder="이 경기에 남길 한마디 (40자)" aria-label="이 경기에 남길 한마디"><button type="submit">남기기</button><span id="rok" role="status"></span></form><table><thead><tr><th>순위</th><th>드라이버</th><th>기록</th><th>최고 랩</th><th>피트</th></tr></thead><tbody id="rl"></tbody></table><div class="btns"><button type="button" id="again">다시 달리기</button><button type="button" id="rankr" hidden>온라인 랭킹 등록</button><button type="button" id="bookr">기록실</button><button type="button" id="home">메뉴로</button></div></div></section>
+
+<section id="book" aria-label="기록실"><div class="sheet"><header><h2>기록실</h2><button type="button" id="bclose">닫기</button></header>
+<div id="bsum"></div><div id="btabs" class="seg"></div><div id="bfil" class="seg"></div><form id="nform"><div id="bon" hidden><p id="nmy"></p><div class="nrow"><input id="nick" class="msg" maxlength="12" autocomplete="off" placeholder="닉네임 2~12자" aria-label="닉네임"><input id="nmsg" class="msg" maxlength="40" autocomplete="off" placeholder="한마디 (선택, 40자)" aria-label="한마디"><button type="submit" id="nsend">등록</button><button type="button" id="ndel">내 등록 삭제</button></div><p id="nnote" role="status"></p></div></form><ol id="blist"></ol>
+<div id="bback"><p id="bstat"></p><div class="btns"><button type="button" id="bcopy">백업 코드 복사</button><button type="button" id="bload">코드로 불러오기</button><button type="button" id="bdel">모든 기록 지우기</button></div><textarea id="bcode" rows="2" aria-label="백업 코드" placeholder="다른 기기에서 복사한 백업 코드를 여기에 붙여 넣으세요"></textarea><p id="bnote" role="status"></p></div></div></section>
+<section id="lost"><div class="sheet"><header><h2>화면이 멈췄어요</h2><p>기기가 그래픽 메모리를 회수했어요. 저장된 기록은 그대로 있어요.</p></header><div class="btns"><button type="button" id="reload">다시 열기</button></div></div></section>
+
+<script src="lib/three-r170.js"></script>
+<script src="js/config.js"></script>
+<script src="js/track.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/carmodel.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/online.js"></script>
+<script src="js/records.js"></script>
+<script src="js/mobile.js"></script>
+<script src="js/music.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>Firebase 연결 점검</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>body{margin:0;background:#f6f4ee;color:#0d1a22;font:17px/1.6 "Apple SD Gothic Neo","Malgun Gothic",sans-serif}main{max-width:640px;margin:auto;padding:32px 20px}h1{font-size:34px;line-height:1.1;margin:0 0 8px}button{font:inherit;font-weight:800;min-height:52px;padding:0 24px;border:0;background:#0d1a22;color:#fff;cursor:pointer}button:disabled{opacity:.5}ol{padding:0;list-style:none}li{padding:10px 0;border-bottom:1px solid #d5d0c2}li b{display:inline-block;width:58px}.ok b{color:#17794a}.no b{color:#b52a1c}small{display:block;font-size:15px}#sum{font-weight:800}</style></head><body><main>
+<h1>Firebase 연결 점검</h1><p>랭킹 설정이 제대로 됐는지 실제 프로젝트에서 검사해요. 시험용 기록 하나를 넣었다가 바로 지웁니다.</p><button id="b">점검 시작</button><ol id="l"></ol><p id="sum" role="status"></p></main>
+<script src="js/config.js"></script><script>G.TRACKS=[]</script><script src="js/firebase-config.js"></script><script src="js/online.js"></script><script>
+const $=i=>document.getElementById(i),O=G.Online,B='solmaru_wet';
+const row=(ok,t,why)=>{const l=document.createElement('li'),b=document.createElement('b');l.className=ok?'ok':'no';b.textContent=ok?'통과':'실패';l.append(b,t);if(!ok&&why){const s=document.createElement('small');s.textContent=why;l.append(s)}$('l').append(l);return ok};
+$('b').onclick=async()=>{$('b').disabled=true;$('l').textContent='';$('sum').textContent='점검하는 중이에요';let bad=0;const t=async(n,f)=>{try{await f();row(1,n);return true}catch(e){bad++;row(0,n,e.say||O.why(e));return false}};
+const deny=f=>async()=>{try{await f()}catch(e){if(/permission-denied/.test(e.code))return;throw e}throw{say:'막혀야 하는 요청이 통과됐어요. firestore.rules를 다시 게시해 주세요'}};
+run:{if(!await t('설정값 입력',async()=>{if(O.state()!=='on')throw{say:'js/firebase-config.js에 값을 먼저 넣어 주세요'}}))break run;if(!await t('익명 로그인',()=>O.login()))break run;
+const u=O.uid(),ref=(p,id=u)=>FB.doc(O.col(B,p),id),v=(x={})=>({nick:'점검용',msg:'점검 중',t:599000,team:0,tyre:'M',aid:'none',at:FB.serverTimestamp(),...x}),set=(r,d)=>FB.setDoc(r,d);
+if(!await t('랭킹 읽기',()=>O.top(B,'all',true)))break run;const prev=await FB.getDoc(ref('all')).catch(()=>null);if(prev&&prev.exists()){row(1,'이 브라우저에 실제 기록이 있어 저장 시험은 건너뜀');break run}
+await t('전체 랭킹 저장',()=>set(ref('all'),v()));await t('이번 주 랭킹 저장',()=>set(ref('week'),v()));
+await t('말이 안 되게 빠른 기록 차단',deny(()=>set(ref('all'),v({t:1000}))));await t('느린 기록으로 덮어쓰기 차단',deny(()=>set(ref('all'),v({t:599500}))));await t('남의 이름으로 저장 차단',deny(()=>set(ref('all','someone-else'),v())));await t('지난주 랭킹 수정 차단',deny(()=>set(FB.doc(O.db,'apex_boards',B,'weeks',String(G.week(Date.now())-1),'entries',u),v())));await t('너무 긴 한마디 차단',deny(()=>set(ref('all'),v({msg:'가'.repeat(41)}))));await t('엉뚱한 항목 추가 차단',deny(()=>set(ref('all'),v({admin:true}))));await t('다른 위치에 쓰기 차단',deny(()=>set(FB.doc(O.db,'apex_probe',u),{a:1})));
+await t('내 기록 삭제',()=>O.remove(B))}
+$('sum').textContent=bad?`실패 ${bad}개를 고친 뒤 다시 점검해 주세요`:'모두 통과했어요. 랭킹을 쓸 수 있어요';$('b').disabled=false};
+</script></body></html>

@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===== 에이펙스 런 랭킹 시작 =====
+    // 다른 게임 규칙이 이미 있다면 이 "시작~끝" 부분만 복사해서 같은 위치에 추가하세요.
+    function apexValid(board, uid) {
+      let d = request.resource.data;
+      return request.auth != null && request.auth.uid == uid
+        && board in ['haneul_dry', 'haneul_wet', 'solmaru_dry', 'solmaru_wet']
+        && d.keys().hasOnly(['nick', 'msg', 't', 'team', 'tyre', 'aid', 'at'])
+        && d.keys().hasAll(['nick', 't', 'team', 'tyre', 'aid', 'at'])
+        && d.nick is string && d.nick.size() >= 2 && d.nick.size() <= 12
+        && d.get('msg', '') is string && d.get('msg', '').size() <= 40
+        && d.t is int && d.t >= 75000 && d.t <= 600000
+        && d.team is int && d.team >= 0 && d.team <= 5
+        && d.tyre in ['S', 'M', 'H', 'I', 'W']
+        && d.aid in ['none', 'gas', 'full']
+        && d.at == request.time;
+    }
+    // 이미 있는 기록보다 느린 기록으로는 바꿀 수 없음 (닉네임과 한마디만 바꾸는 것은 가능)
+    function apexNotSlower() {
+      return request.resource.data.t <= resource.data.t;
+    }
+    // 주 번호가 지금 주(한국 시간 월요일 0시 시작)와 맞는지
+    function apexThisWeek(week) {
+      let start = int(week) * 604800000 - 291600000;
+      return request.time.toMillis() >= start && request.time.toMillis() < start + 604800000;
+    }
+    match /apex_boards/{board}/all/{uid} {
+      allow get: if true;
+      allow list: if request.query.limit <= 30;
+      allow create: if apexValid(board, uid);
+      allow update: if apexValid(board, uid) && apexNotSlower();
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /apex_boards/{board}/weeks/{week}/entries/{uid} {
+      allow get: if true;
+      allow list: if request.query.limit <= 30;
+      allow create: if apexValid(board, uid) && apexThisWeek(week);
+      allow update: if apexValid(board, uid) && apexThisWeek(week) && apexNotSlower();
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    // ===== 에이펙스 런 랭킹 끝 =====
+
+  }
+}
